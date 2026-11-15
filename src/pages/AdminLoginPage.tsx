@@ -35,6 +35,14 @@ export const AdminLoginPage: React.FC = () => {
     setInfoMsg(null);
     setSubmitting(true);
 
+    const parseJsonSafe = async (res: Response) => {
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        throw new Error('Admin CMS backend is not available on static deployments.');
+      }
+      return res.json();
+    };
+
     try {
       if (mode === 'setup') {
         const res = await fetch('/api/auth/setup', {
@@ -42,7 +50,7 @@ export const AdminLoginPage: React.FC = () => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, email, password, recoveryPhrase }),
         });
-        const json = await res.json();
+        const json = await parseJsonSafe(res);
         if (!res.ok) throw new Error(json.error || 'Setup failed');
         setAdminSession(json.token, json.admin);
         navigate('/admin', { replace: true });
@@ -56,7 +64,7 @@ export const AdminLoginPage: React.FC = () => {
             newPassword: password,
           }),
         });
-        const json = await res.json();
+        const json = await parseJsonSafe(res);
         if (!res.ok) throw new Error(json.error || 'Recovery failed');
         setAdminSession(json.token, json.admin);
         navigate('/admin', { replace: true });
@@ -66,7 +74,7 @@ export const AdminLoginPage: React.FC = () => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password }),
         });
-        const json = await res.json();
+        const json = await parseJsonSafe(res);
         if (!res.ok) throw new Error(json.error || 'Login failed');
         setAdminSession(json.token, json.admin);
         navigate('/admin', { replace: true });

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { CmsPublicData, MediaAsset } from '../types/cms';
+import staticBootstrap from '../data/staticBootstrap.json';
 
 interface AdminSession {
   id: string;
@@ -25,6 +26,19 @@ interface CmsContextValue {
 const CmsContext = createContext<CmsContextValue | null>(null);
 const TOKEN_KEY = 'ppf_admin_session_token';
 
+async function fetchJsonIfAvailable<T>(url: string, init?: RequestInit): Promise<T | null> {
+  try {
+    const res = await fetch(url, init);
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      return null;
+    }
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
 export function CmsProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<CmsPublicData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,9 +57,13 @@ export function CmsProvider({ children }: { children: React.ReactNode }) {
 
   const refreshPublicData = useCallback(async () => {
     try {
-      const res = await fetch('/api/public/bootstrap');
-      if (!res.ok) throw new Error('Failed to load project data');
-      const json = (await res.json()) as CmsPublicData;
+      let json = await fetchJsonIfAvailable<CmsPublicData>('/api/public/bootstrap');
+      if (!json) {
+        json = await fetchJsonIfAvailable<CmsPublicData>('/bootstrap.json');
+      }
+      if (!json) {
+        json = staticBootstrap as unknown as CmsPublicData;
+      }
       setData(json);
       setError(null);
       if (json.siteSettings?.seoTitle) {
@@ -63,9 +81,12 @@ export function CmsProvider({ children }: { children: React.ReactNode }) {
       const headers: HeadersInit = {};
       const token = sessionStorage.getItem(TOKEN_KEY);
       if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch('/api/auth/status', { headers });
-      if (res.ok) {
-        const json = await res.json();
+      const json = await fetchJsonIfAvailable<{
+        needsInitialSetup?: boolean;
+        authenticated?: boolean;
+        admin?: AdminSession | null;
+      }>('/api/auth/status', { headers });
+      if (json) {
         setNeedsInitialSetup(Boolean(json.needsInitialSetup));
         if (json.authenticated && json.admin) {
           setAdminUser(json.admin);

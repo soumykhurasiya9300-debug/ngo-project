@@ -847,7 +847,7 @@ function createInitialDatabase(): DatabaseSchema {
       },
       {
         id: 'media-hero-sanctuary',
-        filePath: '/src/assets/images/hero_sanctuary_dog_1794568564238.jpg',
+        filePath: '/assets/images/hero_sanctuary_dog_1794568564238.jpg',
         mediaType: 'image',
         title: 'Quiet Courtyard Rest (Editorial Placeholder)',
         caption:
@@ -874,7 +874,7 @@ function createInitialDatabase(): DatabaseSchema {
       },
       {
         id: 'media-about-care',
-        filePath: '/src/assets/images/about_compassion_care_1794568564671.jpg',
+        filePath: '/assets/images/about_compassion_care_1794568564671.jpg',
         mediaType: 'image',
         title: 'Daily Hydration & Care (Editorial Placeholder)',
         caption:
@@ -901,7 +901,7 @@ function createInitialDatabase(): DatabaseSchema {
       },
       {
         id: 'media-field-nature',
-        filePath: '/src/assets/images/field_journal_nature_1794568563319.jpg',
+        filePath: '/assets/images/field_journal_nature_1794568563319.jpg',
         mediaType: 'image',
         title: 'Morning Field Route, Jabalpur (Editorial Placeholder)',
         caption:
@@ -927,7 +927,7 @@ function createInitialDatabase(): DatabaseSchema {
       },
       {
         id: 'media-doc-still',
-        filePath: '/src/assets/images/documentary_film_still_1794568564768.jpg',
+        filePath: '/assets/images/documentary_film_still_1794568564768.jpg',
         mediaType: 'image',
         title: 'Field Journal & Documentation (Editorial Placeholder)',
         caption:
@@ -958,7 +958,7 @@ function createInitialDatabase(): DatabaseSchema {
         mediaType: 'video',
         videoSource: 'youtube',
         thumbnailPath:
-          '/src/assets/images/documentary_film_still_1794568564768.jpg',
+          '/assets/images/documentary_film_still_1794568564768.jpg',
         duration: 'Pending Upload',
         title: 'Seven Days with People\'s Peace Foundation (Video Slot)',
         caption:
@@ -2412,6 +2412,17 @@ export async function readDb(): Promise<DatabaseSchema> {
       changed = true;
     }
 
+    for (const m of parsed.mediaAssets) {
+      if (m.filePath?.startsWith('/src/assets/images/')) {
+        m.filePath = m.filePath.replace('/src/assets/images/', '/assets/images/');
+        changed = true;
+      }
+      if (m.thumbnailPath?.startsWith('/src/assets/images/')) {
+        m.thumbnailPath = m.thumbnailPath.replace('/src/assets/images/', '/assets/images/');
+        changed = true;
+      }
+    }
+
     cachedDb = parsed;
     if (changed) {
       await saveDb(cachedDb);
@@ -2424,6 +2435,17 @@ export async function readDb(): Promise<DatabaseSchema> {
   }
 }
 
+export async function writeStaticBootstrapFiles(db: DatabaseSchema): Promise<void> {
+  const payload = JSON.stringify(buildPublicData(db));
+  const publicBootstrap = path.resolve('public/bootstrap.json');
+  const bundledDir = path.resolve('src/data');
+  const bundledBootstrap = path.join(bundledDir, 'staticBootstrap.json');
+  await fs.mkdir(path.dirname(publicBootstrap), { recursive: true });
+  await fs.mkdir(bundledDir, { recursive: true });
+  await fs.writeFile(publicBootstrap, payload, 'utf8');
+  await fs.writeFile(bundledBootstrap, payload, 'utf8');
+}
+
 export async function saveDb(nextDb: DatabaseSchema): Promise<void> {
   cachedDb = nextDb;
   writeQueue = writeQueue.then(async () => {
@@ -2431,6 +2453,7 @@ export async function saveDb(nextDb: DatabaseSchema): Promise<void> {
     const tmpFile = `${DB_FILE}.tmp`;
     await fs.writeFile(tmpFile, JSON.stringify(nextDb, null, 2), 'utf8');
     await fs.rename(tmpFile, DB_FILE);
+    await writeStaticBootstrapFiles(nextDb);
   });
   await writeQueue;
 }
