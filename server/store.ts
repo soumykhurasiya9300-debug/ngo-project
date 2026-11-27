@@ -984,7 +984,7 @@ function createInitialDatabase(): DatabaseSchema {
       },
       {
         id: 'media-student-soumy',
-        filePath: '/assets/aistudio/SOUMY_PROFESNAL_b2481359.jpeg',
+        filePath: '/assets/aistudio/soumy__88d1958f.jpeg',
         mediaType: 'image',
         title: 'Soumy Khurasiya — Student Portrait',
         caption: 'BBA Community Service Field Project submission portrait.',
@@ -997,9 +997,9 @@ function createInitialDatabase(): DatabaseSchema {
         aspectRatio: '4:5',
         objectPosition: 'custom',
         focalX: 50,
-        focalY: 14,
+        focalY: 42,
         objectFit: 'cover',
-        zoom: 1,
+        zoom: 1.05,
         cornerRadius: 'rounded',
         displayOrder: 6,
         isFeatured: false,
@@ -2029,9 +2029,18 @@ export async function readDb(): Promise<DatabaseSchema> {
     let changed = false;
 
     const soumyAsset = defaults.mediaAssets.find((m) => m.id === 'media-student-soumy');
-    if (soumyAsset && !parsed.mediaAssets.some((m) => m.id === 'media-student-soumy')) {
-      parsed.mediaAssets.push(soumyAsset);
-      changed = true;
+    if (soumyAsset) {
+      const existingSoumy = parsed.mediaAssets.find((m) => m.id === 'media-student-soumy');
+      if (!existingSoumy) {
+        parsed.mediaAssets.push(soumyAsset);
+        changed = true;
+      } else if (existingSoumy.filePath === '/assets/aistudio/SOUMY_PROFESNAL_b2481359.jpeg') {
+        existingSoumy.filePath = soumyAsset.filePath;
+        existingSoumy.focalX = soumyAsset.focalX;
+        existingSoumy.focalY = soumyAsset.focalY;
+        existingSoumy.zoom = soumyAsset.zoom;
+        changed = true;
+      }
     }
 
     const oldColleges = new Set(['XYZ College / Institute Name (Editable in Admin)']);
